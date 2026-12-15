@@ -1,0 +1,6 @@
+{
+  "name": "bmi-calculator",
+  "deploy": {
+    "output_directory": "public"
+  }
+}

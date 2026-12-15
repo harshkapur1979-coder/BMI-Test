@@ -43,6 +43,17 @@ input:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:
 .ticks{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:8px}
 .note{color:var(--muted);font-size:.85rem;margin:18px 0 0}
 .range{margin:16px 0 8px;font-weight:600}
+select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+select:focus,summary:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+details{margin:0 0 14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+summary{cursor:pointer;font-weight:600}
+details .row{margin-top:12px}
+.xcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;background:var(--bg)}
+.xcard h2{font-size:1rem;margin:0 0 4px}
+.xbig{font-size:1.5rem;font-weight:800;line-height:1.2}
+.xcard p{margin:4px 0 0;font-size:.92rem}
+.xcard .m{color:var(--muted)}
+#extras[hidden]{display:none}
 .tips{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .tips h2{font-size:1rem;margin:0 0 6px}
 .tips ul{margin:0;padding-left:18px}
@@ -66,6 +77,18 @@ input:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:
 <div class="field"><label for="age">Age (years)</label><input id="age" type="number" inputmode="numeric" min="1" max="120"></div>
 <div class="field"><label for="phone">Contact number</label><input id="phone" type="tel" inputmode="tel" autocomplete="off" placeholder="+91 98765 43210"></div>
 </div>
+<div class="row">
+<div class="field"><label for="sex">Sex (for body fat and calories)</label><select id="sex"><option value="">Prefer not to say</option><option value="m">Male</option><option value="f">Female</option></select></div>
+<div class="field"><label for="act">Activity level (for calories)</label><select id="act"><option value="">Skip</option><option value="1.2">Little or no exercise</option><option value="1.375">Light: 1 to 3 days a week</option><option value="1.55">Moderate: 3 to 5 days a week</option><option value="1.725">Hard: 6 to 7 days a week</option><option value="1.9">Very hard: physical job or twice-daily training</option></select></div>
+</div>
+<details><summary>Optional body measurements</summary>
+<div class="row">
+<div class="field"><label for="waist" id="l-waist">Waist (cm)</label><input id="waist" type="number" inputmode="decimal" min="20" max="250"></div>
+<div class="field"><label for="neck" id="l-neck">Neck (cm)</label><input id="neck" type="number" inputmode="decimal" min="15" max="80"></div>
+<div class="field"><label for="hip" id="l-hip">Hip (cm), women only</label><input id="hip" type="number" inputmode="decimal" min="40" max="250"></div>
+</div>
+<p class="note" style="margin:0">Measure waist at the navel and neck below the larynx, standing relaxed. Body fat needs sex, waist and neck (and hip for women).</p>
+</details>
 <div id="metric"><div class="row">
 <div class="field"><label for="cm">Height (cm)</label><input id="cm" type="number" inputmode="decimal" min="50" max="260"></div>
 <div class="field"><label for="kg">Weight (kg)</label><input id="kg" type="number" inputmode="decimal" min="10" max="400"></div>
@@ -85,6 +108,7 @@ input:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:
 <div class="ticks" aria-hidden="true"><span>15</span><span>18.5</span><span>25</span><span>30</span><span>40</span></div>
 <p id="range" class="range" hidden></p>
 <div id="tips" class="tips" hidden><h2>Simple tips</h2><ul id="tiplist"></ul><p class="note" style="margin-top:8px">General information only. A doctor can give advice that fits you.</p></div>
+<div id="extras" hidden></div>
 <p id="minor" class="note" hidden>For under 18s, BMI is judged against age-based charts, so the adult categories don’t apply. Ask a doctor.</p>
 </div>
 <p class="note">BMI is a general screening number for adults, not a diagnosis. It doesn’t account for muscle, age or body type, and cut-offs can differ for some populations. Talk to a doctor about your health.</p>
@@ -95,10 +119,55 @@ input:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:
 var metric=true;
 var $=function(i){return document.getElementById(i)};
 function setUnits(m){metric=m;$("metric").hidden=!m;$("imperial").hidden=m;
-$("u-metric").setAttribute("aria-pressed",m);$("u-imp").setAttribute("aria-pressed",!m);$("err").textContent="";$("result").hidden=true}
+$("u-metric").setAttribute("aria-pressed",m);$("u-imp").setAttribute("aria-pressed",!m);$("err").textContent="";$("result").hidden=true;
+var u=m?"cm":"in";$("l-waist").textContent="Waist ("+u+")";$("l-neck").textContent="Neck ("+u+")";$("l-hip").textContent="Hip ("+u+"), women only"}
 $("u-metric").onclick=function(){setUnits(true)};
 $("u-imp").onclick=function(){setUnits(false)};
 function category(b){return b<18.5?["Underweight","--under"]:b<25?["Healthy weight","--healthy"]:b<30?["Overweight","--over"]:["Obese","--obese"]}
+function num(id){var v=parseFloat($(id).value);return isNaN(v)?null:v}
+function card(box,title,big,lines){
+  var d=document.createElement("div");d.className="xcard";
+  var h=document.createElement("h2");h.textContent=title;d.appendChild(h);
+  if(big){var g=document.createElement("div");g.className="xbig";g.textContent=big;d.appendChild(g)}
+  lines.forEach(function(t){var p=document.createElement("p");if(t.charAt(0)==="~"){p.className="m";t=t.slice(1)}p.textContent=t;d.appendChild(p)});
+  box.appendChild(d)}
+function extras(h,w,age,b,cat,adult){
+  var box=$("extras");box.textContent="";box.hidden=true;
+  if(!adult)return;
+  var f=metric?1:2.54,hc=h*100,sex=$("sex").value,act=parseFloat($("act").value);
+  var wa=num("waist"),ne=num("neck"),hi=num("hip");
+  if(wa!=null)wa*=f;if(ne!=null)ne*=f;if(hi!=null)hi*=f;
+  var notes=[];
+  if(wa!=null&&(wa<40||wa>250)){notes.push("Waist looks out of range, so waist-based results were skipped.");wa=null}
+  if(ne!=null&&(ne<20||ne>80)){notes.push("Neck looks out of range, so body fat was skipped.");ne=null}
+  if(hi!=null&&(hi<50||hi>250)){notes.push("Hip looks out of range, so body fat was skipped.");hi=null}
+  if(wa){
+    var r=wa/hc,t=r<0.4?"Below 0.4: may be low. Check with a doctor if you are underweight.":r<0.5?"Healthy range: below 0.5.":r<0.6?"Increased central fat risk: 0.5 or above.":"High central fat risk: 0.6 or above.";
+    card(box,"Waist-to-height ratio",r.toFixed(2),[t,"~A common rule of thumb is to keep your waist below half your height."])}
+  if(wa&&ne&&sex){
+    var bf=null;
+    if(sex==="m"&&wa>ne)bf=495/(1.0324-0.19077*Math.log10(wa-ne)+0.15456*Math.log10(hc))-450;
+    if(sex==="f"&&hi&&wa+hi>ne)bf=495/(1.29579-0.35004*Math.log10(wa+hi-ne)+0.221*Math.log10(hc))-450;
+    if(bf!=null&&bf>2&&bf<60){
+      var th=sex==="m"?[6,14,18,25]:[14,21,25,32],L=["Essential fat range","Athletic range","Fitness range","Average range","Above average range"],i=0;
+      while(i<4&&bf>=th[i])i++;
+      card(box,"Estimated body fat (U.S. Navy method)",bf.toFixed(1)+"%",[L[i],"~This is an estimate and can be off by several percentage points. It is not a medical measurement."])}
+    else if(sex==="f"&&!hi)notes.push("Add a hip measurement to estimate body fat for women.");
+    else notes.push("Body fat could not be estimated from these measurements. Please re-check them.")}
+  else if(wa&&ne&&!sex)notes.push("Choose sex to estimate body fat.");
+  if(sex&&act){
+    var bmr=10*w+6.25*hc-5*age+(sex==="m"?5:-161),tdee=bmr*act,R=function(x){return Math.round(x/10)*10},tg=tdee,lab="Maintain your weight",fl=sex==="m"?1500:1200,lines=[];
+    lines.push("Basal metabolic rate (BMR): about "+R(bmr)+" kcal a day.");
+    lines.push("Daily energy use (TDEE) to maintain weight: about "+R(tdee)+" kcal a day.");
+    if(b>=25){tg=Math.max(tdee-400,bmr,fl);lab="Gentle weight loss";lines.push("Gentle loss target: about "+R(tg)+" kcal a day, roughly 0.3 kg (0.7 lb) a week. Never go below your BMR without a doctor.")}
+    else if(b<18.5){tg=tdee+300;lab="Gentle weight gain";lines.push("Gentle gain target: about "+R(tg)+" kcal a day. Talk to a doctor about why your weight is low.")}
+    else lines.push("Your BMI is in the healthy range, so the maintenance figure is your target.");
+    lines.push("Example split for "+R(tg)+" kcal: protein about "+Math.round(.2*tg/4)+" g, carbohydrate about "+Math.round(.5*tg/4)+" g, fat about "+Math.round(.3*tg/9)+" g (20%, 50% and 30% of calories, within commonly recommended ranges).");
+    lines.push("~Estimates use the Mifflin-St Jeor equation. They are not for pregnancy, breastfeeding or medical conditions. See a doctor or dietitian before changing your diet.");
+    card(box,"Calories and macros",R(tg)+" kcal",lines)}
+  else if(sex||act){if(!(sex&&act))notes.push("Choose both sex and activity level to see calorie estimates.")}
+  if(notes.length)card(box,"Notes","",notes.map(function(n){return"~"+n}));
+  box.hidden=!box.childNodes.length}
 function fail(m){$("err").textContent=m;$("result").hidden=true}
 $("calc").onclick=function(){
   var h,w,name=$("name").value.trim(),age=parseInt($("age").value,10),phone=$("phone").value.trim();
@@ -129,6 +198,7 @@ $("calc").onclick=function(){
     T[c[0]].forEach(function(t){var li=document.createElement("li");li.textContent=t;ul.appendChild(li)});
     tp.hidden=false;
   }else{rg.hidden=true;tp.hidden=true}
+  extras(h,w,age,b,c[0],adult);
   $("result").hidden=false;
   $("pin").style.left=Math.max(0,Math.min(1,(b-15)/25))*100+"%";
 };
